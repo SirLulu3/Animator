@@ -373,12 +373,12 @@ export const public_url = "https://sirlulu3.github.io/Animator/";
 /**
  * Set to True if you would like your app's URL included in the course gallery.
  */
-export const include_app_in_gallery = false;
+export const include_app_in_gallery = true;
 
 /**
  * A link to your video from Problem 14, which anyone with the link can watch.
  */
-export const video_url = "";
+export const video_url = "https://drive.google.com/file/d/1DFdMUQWyK3vpiicGm5WrOuX4wwR8Vqlb/view?usp=drive_link";
 
 /**
  * Set to True if you would like your video included in the course gallery.
@@ -433,48 +433,7 @@ function upsert(library, name, source) {
   }
 }
 
-function next_copy_name_at(loop$library, loop$base, loop$n) {
-  while (true) {
-    let library = loop$library;
-    let base = loop$base;
-    let n = loop$n;
-    let name = (base + " ") + $int.to_string(n);
-    let $ = $list.key_find(library, name);
-    if ($ instanceof Ok) {
-      loop$library = library;
-      loop$base = base;
-      loop$n = n + 1;
-    } else {
-      return name;
-    }
-  }
-}
-
-function next_copy_name(library, base) {
-  return next_copy_name_at(library, base, 2);
-}
-
-function base_source(name) {
-  return $list.key_find($examples.all, name);
-}
-
-function with_bases(drawings) {
-  let extras = $list.filter(
-    drawings,
-    (drawing) => {
-      let $ = base_source(drawing[0]);
-      if ($ instanceof Ok) {
-        return false;
-      } else {
-        return true;
-      }
-    },
-  );
-  return $list.append($examples.all, extras);
-}
-
 function normalize_saved(saved) {
-  let drawings = with_bases(saved.drawings);
   let _block;
   let $ = saved.custom === missing_custom;
   if ($) {
@@ -488,37 +447,20 @@ function normalize_saved(saved) {
     _block = saved.custom;
   }
   let custom = _block;
-  let $1 = base_source(saved.current);
-  if ($1 instanceof Ok) {
-    let original = $1[0];
-    let $2 = saved.source === original;
-    if ($2) {
-      return new Saved(saved.current, original, drawings, custom);
-    } else {
-      let name = next_copy_name(drawings, saved.current);
+  let $1 = saved.current === "";
+  if ($1) {
+    return new Saved(saved.current, saved.source, saved.drawings, custom);
+  } else {
+    let $2 = $list.key_find(saved.drawings, saved.current);
+    if ($2 instanceof Ok) {
       return new Saved(
-        name,
+        saved.current,
         saved.source,
-        upsert(drawings, name, saved.source),
+        upsert(saved.drawings, saved.current, saved.source),
         custom,
       );
-    }
-  } else {
-    let $2 = saved.current === "";
-    if ($2) {
-      return new Saved(saved.current, saved.source, drawings, custom);
     } else {
-      let $3 = $list.key_find(drawings, saved.current);
-      if ($3 instanceof Ok) {
-        return new Saved(
-          saved.current,
-          saved.source,
-          upsert(drawings, saved.current, saved.source),
-          custom,
-        );
-      } else {
-        return new Saved("", saved.source, drawings, custom);
-      }
+      return new Saved("", saved.source, saved.drawings, custom);
     }
   }
 }
@@ -839,10 +781,10 @@ function extend_draft(tool, draft, x, y) {
         "Pattern match failed, no pattern matched the value.",
         {
           value: $,
-          start: 9942,
-          end: 9981,
-          pattern_start: 9953,
-          pattern_end: 9961
+          start: 10026,
+          end: 10065,
+          pattern_start: 10037,
+          pattern_end: 10045
         }
       )
     }
@@ -1185,9 +1127,23 @@ function typed_now(model) {
   }
 }
 
-function copy_base(model, text) {
-  let name = next_copy_name(model.library, model.current_drawing);
-  let library = with_bases(upsert(model.library, name, text));
+function with_typed_source(model, text) {
+  let _block;
+  let $ = model.current_drawing === "";
+  if ($) {
+    _block = model.library;
+  } else {
+    _block = upsert(model.library, model.current_drawing, text);
+  }
+  let library = _block;
+  let _block$1;
+  let $1 = model.current_drawing === "";
+  if ($1) {
+    _block$1 = text;
+  } else {
+    _block$1 = model.custom;
+  }
+  let custom = _block$1;
   let model$1 = new Model(
     text,
     model.code_open,
@@ -1197,8 +1153,8 @@ function copy_base(model, text) {
     model.speed,
     model.playing,
     library,
-    name,
-    model.custom,
+    model.current_drawing,
+    custom,
     model.paths,
     model.mode,
     model.level,
@@ -1216,116 +1172,6 @@ function copy_base(model, text) {
   );
   persist(model$1);
   return model$1;
-}
-
-function with_typed_source(model, text) {
-  let $ = base_source(model.current_drawing);
-  if ($ instanceof Ok) {
-    let original = $[0];
-    if (text !== original) {
-      return copy_base(model, text);
-    } else {
-      let _block;
-      let $1 = model.current_drawing === "";
-      if ($1) {
-        _block = model.library;
-      } else {
-        let $2 = base_source(model.current_drawing);
-        if ($2 instanceof Ok) {
-          _block = model.library;
-        } else {
-          _block = upsert(model.library, model.current_drawing, text);
-        }
-      }
-      let library = _block;
-      let _block$1;
-      let $2 = model.current_drawing === "";
-      if ($2) {
-        _block$1 = text;
-      } else {
-        _block$1 = model.custom;
-      }
-      let custom = _block$1;
-      let model$1 = new Model(
-        text,
-        model.code_open,
-        model.controls_open,
-        model.error,
-        model.shape_slider,
-        model.speed,
-        model.playing,
-        library,
-        model.current_drawing,
-        custom,
-        model.paths,
-        model.mode,
-        model.level,
-        model.level_run,
-        model.stars_got,
-        model.campaign_done,
-        model.run_settled,
-        model.sketching,
-        model.sketch_tool,
-        model.depth,
-        model.sketch_name,
-        model.strokes,
-        model.draft,
-        model.sketch_coded,
-      );
-      persist(model$1);
-      return model$1;
-    }
-  } else {
-    let _block;
-    let $1 = model.current_drawing === "";
-    if ($1) {
-      _block = model.library;
-    } else {
-      let $2 = base_source(model.current_drawing);
-      if ($2 instanceof Ok) {
-        _block = model.library;
-      } else {
-        _block = upsert(model.library, model.current_drawing, text);
-      }
-    }
-    let library = _block;
-    let _block$1;
-    let $2 = model.current_drawing === "";
-    if ($2) {
-      _block$1 = text;
-    } else {
-      _block$1 = model.custom;
-    }
-    let custom = _block$1;
-    let model$1 = new Model(
-      text,
-      model.code_open,
-      model.controls_open,
-      model.error,
-      model.shape_slider,
-      model.speed,
-      model.playing,
-      library,
-      model.current_drawing,
-      custom,
-      model.paths,
-      model.mode,
-      model.level,
-      model.level_run,
-      model.stars_got,
-      model.campaign_done,
-      model.run_settled,
-      model.sketching,
-      model.sketch_tool,
-      model.depth,
-      model.sketch_name,
-      model.strokes,
-      model.draft,
-      model.sketch_coded,
-    );
-    persist(model$1);
-    return model$1;
-  }
 }
 
 function open_source(source) {
@@ -3193,15 +3039,15 @@ export function main() {
       "let_assert",
       FILEPATH,
       "app",
-      1464,
+      1380,
       "main",
       "Pattern match failed, no pattern matched the value.",
       {
         value: $,
-        start: 40617,
-        end: 40666,
-        pattern_start: 40628,
-        pattern_end: 40633
+        start: 38450,
+        end: 38499,
+        pattern_start: 38461,
+        pattern_end: 38466
       }
     )
   }

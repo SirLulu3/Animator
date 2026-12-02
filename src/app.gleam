@@ -30,10 +30,10 @@ import sketch
 pub const public_url = "https://sirlulu3.github.io/Animator/"
 
 /// Set to True if you would like your app's URL included in the course gallery.
-pub const include_app_in_gallery = False
+pub const include_app_in_gallery = True
 
 /// A link to your video from Problem 14, which anyone with the link can watch.
-pub const video_url = ""
+pub const video_url = "https://drive.google.com/file/d/1DFdMUQWyK3vpiicGm5WrOuX4wwR8Vqlb/view?usp=drive_link"
 
 /// Set to True if you would like your video included in the course gallery.
 pub const include_video_in_gallery = False
@@ -497,7 +497,6 @@ fn load_saved() -> Saved {
 }
 
 fn normalize_saved(saved: Saved) -> Saved {
-  let drawings = with_bases(saved.drawings)
   // Older saves stored the untitled buffer only in source, and only while it
   // was the open drawing.
   let custom = case saved.custom == missing_custom {
@@ -508,76 +507,18 @@ fn normalize_saved(saved: Saved) -> Saved {
       }
     False -> saved.custom
   }
-  case base_source(saved.current) {
-    Ok(original) ->
-      case saved.source == original {
-        True ->
+  case saved.current == "" {
+    True -> Saved(..saved, custom: custom)
+    False ->
+      case list.key_find(saved.drawings, saved.current) {
+        Ok(_) ->
           Saved(
             ..saved,
-            source: original,
-            drawings: drawings,
+            drawings: upsert(saved.drawings, saved.current, saved.source),
             custom: custom,
           )
-        False -> {
-          let name = next_copy_name(drawings, saved.current)
-          Saved(
-            current: name,
-            source: saved.source,
-            drawings: upsert(drawings, name, saved.source),
-            custom: custom,
-          )
-        }
+        Error(_) -> Saved(..saved, current: "", custom: custom)
       }
-    Error(_) ->
-      case saved.current == "" {
-        True -> Saved(..saved, drawings: drawings, custom: custom)
-        False ->
-          case list.key_find(drawings, saved.current) {
-            Ok(_) ->
-              Saved(
-                ..saved,
-                drawings: upsert(drawings, saved.current, saved.source),
-                custom: custom,
-              )
-            Error(_) ->
-              Saved(..saved, current: "", drawings: drawings, custom: custom)
-          }
-      }
-  }
-}
-
-// The drawings shipped with the app. Edits never write over these; they become
-// a new drawing instead.
-fn with_bases(
-  drawings: List(#(String, String)),
-) -> List(#(String, String)) {
-  let extras =
-    list.filter(drawings, fn(drawing) {
-      case base_source(drawing.0) {
-        Ok(_) -> False
-        Error(_) -> True
-      }
-    })
-  list.append(examples.all, extras)
-}
-
-fn base_source(name: String) -> Result(String, Nil) {
-  list.key_find(examples.all, name)
-}
-
-fn next_copy_name(library: List(#(String, String)), base: String) -> String {
-  next_copy_name_at(library, base, 2)
-}
-
-fn next_copy_name_at(
-  library: List(#(String, String)),
-  base: String,
-  n: Int,
-) -> String {
-  let name = base <> " " <> int.to_string(n)
-  case list.key_find(library, name) {
-    Error(_) -> name
-    Ok(_) -> next_copy_name_at(library, base, n + 1)
   }
 }
 
@@ -629,40 +570,15 @@ fn typed_now(model: Model) -> String {
 
 // Keep the editor text on the open drawing, then store it.
 fn with_typed_source(model: Model, text: String) -> Model {
-  case base_source(model.current_drawing) {
-    Ok(original) if text != original -> copy_base(model, text)
-    _ -> {
-      let library = case model.current_drawing == "" {
-        True -> model.library
-        False ->
-          case base_source(model.current_drawing) {
-            Ok(_) -> model.library
-            Error(_) -> upsert(model.library, model.current_drawing, text)
-          }
-      }
-      let custom = case model.current_drawing == "" {
-        True -> text
-        False -> model.custom
-      }
-      let model =
-        Model(..model, source: text, library: library, custom: custom)
-      persist(model)
-      model
-    }
+  let library = case model.current_drawing == "" {
+    True -> model.library
+    False -> upsert(model.library, model.current_drawing, text)
   }
-}
-
-// Editing a built-in drawing leaves the original alone and continues in a copy.
-fn copy_base(model: Model, text: String) -> Model {
-  let name = next_copy_name(model.library, model.current_drawing)
-  let library = with_bases(upsert(model.library, name, text))
-  let model =
-    Model(
-      ..model,
-      source: text,
-      library: library,
-      current_drawing: name,
-    )
+  let custom = case model.current_drawing == "" {
+    True -> text
+    False -> model.custom
+  }
+  let model = Model(..model, source: text, library: library, custom: custom)
   persist(model)
   model
 }
