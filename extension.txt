@@ -1,0 +1,5 @@
+The animator gains two extra modes besides the normal drawing mode. A control at the top of the page switches among the three modes.
+
+The first extra mode is a sequence of levels. Each level shows a ball and three stars. When the user presses play, the ball falls and then bounces and rolls, following ordinary physics. The user's task is to write code whose paths steer that ball so it passes through the stars. There are ten levels. The user advances to the next level only after the ball has collected all three stars on the current one. If any star is still missing, the level stays put so the code can be changed and tried again.
+
+The second extra mode turns a mouse drawing into code. The user draws a shape by dragging on the canvas, and the app converts that stroke into draw code made of straight lines that approximate the shape. A slider at the bottom left sets how many lines are used. A higher setting uses more lines, so the generated code follows the drawing more closely. A lower setting uses fewer lines and a rougher approximation. The generated code is placed in the editor, where it can be edited and played like any other drawing.
